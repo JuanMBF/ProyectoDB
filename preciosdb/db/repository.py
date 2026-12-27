@@ -7,13 +7,17 @@ and SQLite. Each page is loaded with two batched SELECTs (listings by SKU, produ
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from preciosdb.db.models import Listing, PriceSnapshot, Product, RunStatus, ScrapeRun, Supermarket
 from preciosdb.scrapers.base import ScrapedProduct, comparable_ean
+
+# The same capture has slightly different dates in each database: MySQL rounds them to the second and
+# MongoDB truncates them to the millisecond.
+DATE_PRECISION = timedelta(seconds=1)
 
 
 class PriceRepository:
@@ -109,6 +113,9 @@ class PriceRepository:
                 listing = Listing(supermarket_id=supermarket_id, sku=scraped.sku, first_seen_at=seen_at)
                 self.session.add(listing)
                 existing[scraped.sku] = listing
+            elif seen_at < listing.last_seen_at - DATE_PRECISION:
+                # Reprocessing an old run: the listing already has the data of a more recent capture.
+                continue
             ean = comparable_ean(scraped.ean)
             listing.product = catalog.get(ean) if ean else None
             listing.ean = (scraped.ean or "")[:14] or None

@@ -157,6 +157,41 @@ def test_reprocess_rebuilds_prices_from_mongodb(session, raw_store):
     assert len(refs) == summary.pages
 
 
+def yerba(name: str, price: int) -> list[dict]:
+    offer = {"commertialOffer": {"Price": price}}
+    return [{"productName": name, "linkText": name.lower(), "items": [{"itemId": "7", "sellers": [offer]}]}]
+
+
+def test_reprocess_of_an_old_run_keeps_the_current_listing_data(session, raw_store):
+    client = FakeClient(yerba("Yerba-500g", 5000), yerba("Yerba-1kg", 9000))
+    dia = build_scrapers(client, Settings(_env_file=None))["dia"]
+    old = pipeline.scrape(session, dia, raw_store, ["yerba"], clock=lambda: DAY1)
+    pipeline.scrape(session, dia, raw_store, ["yerba"], clock=lambda: DAY2)
+
+    pipeline.reprocess(session, old.run_id, raw_store, scrapers())
+
+    # It used to bring back the name and URL of the old capture, still dated as seen on day 2.
+    listing = session.scalar(select(Listing))
+    assert listing.name == "Yerba-1kg"
+    assert listing.url.endswith("/yerba-1kg/p")
+    assert listing.last_seen_at == DAY2
+    prices = session.scalars(select(PriceSnapshot.price).order_by(PriceSnapshot.captured_at)).all()
+    assert prices == [Decimal("5000.00"), Decimal("9000.00")]
+
+
+def test_reprocess_of_the_latest_run_updates_the_listing(session, raw_store):
+    # MongoDB keeps milliseconds: the archived date comes back slightly older than last_seen_at.
+    seen_at = DAY1.replace(microsecond=123_456)
+    dia = build_scrapers(FakeClient(yerba("Yerba-1kg", 9000)), Settings(_env_file=None))["dia"]
+    summary = pipeline.scrape(session, dia, raw_store, ["yerba"], clock=lambda: seen_at)
+    session.scalar(select(Listing)).name = "nombre mal parseado"
+    session.commit()
+
+    pipeline.reprocess(session, summary.run_id, raw_store, scrapers())
+
+    assert session.scalar(select(Listing.name)) == "Yerba-1kg"
+
+
 def test_reprocess_errors(session, raw_store):
     with pytest.raises(LookupError, match="No existe"):
         pipeline.reprocess(session, 999, raw_store, scrapers())
