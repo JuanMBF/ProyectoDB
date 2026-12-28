@@ -171,6 +171,8 @@ def comparable_ean(value: Any) -> str | None:
         return None
     if len(code) == 12:  # UPC-A is the same number as EAN-13 with a leading zero
         code = "0" + code
+    elif len(code) == 14 and code[0] == "0":  # GTIN-14 of a single unit: its EAN-13 padded with a zero
+        code = code[1:]
     if len(code) == 13 and (code[0] == "2" or code[:2] in ("02", "04")):
         return None
     return code

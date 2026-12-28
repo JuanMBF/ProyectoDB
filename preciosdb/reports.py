@@ -54,7 +54,7 @@ def _like_literal(value: str) -> str:
 
 
 def _product_ean(ean: str) -> str:
-    """The barcode as products.ean stores it: a 12-digit UPC-A is saved as EAN-13 with a leading zero."""
+    """The barcode as products.ean stores it: a UPC-A or a zero-padded GTIN-14 is saved as its EAN-13."""
     return comparable_ean(ean) or ean.strip()
 
 

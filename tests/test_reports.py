@@ -104,10 +104,14 @@ UPC_A = "036000291452"  # the same barcode as EAN-13 "0036000291452"
 
 
 @pytest.fixture
-def upc_in_two_chains(session):
-    """One chain publishes the 12-digit UPC-A and another the EAN-13 with the leading zero."""
+def upc_in_three_chains(session):
+    """The same barcode published as a 12-digit UPC-A, as an EAN-13 and as a GTIN-14."""
     repo = PriceRepository(session)
-    for code, ean, price in (("dia", UPC_A, "100"), ("carrefour", "0" + UPC_A, "120")):
+    for code, ean, price in (
+        ("dia", UPC_A, "100"),
+        ("carrefour", "0" + UPC_A, "120"),
+        ("coto", "00" + UPC_A, "130"),
+    ):
         run = repo.start_run(repo.supermarket(code, code, f"https://{code}.example"), ["papel"], DAY1)
         product = ScrapedProduct(sku=f"{code}-1", name="Papel higiénico", ean=ean, price=Decimal(price))
         repo.save_page(run, [product], DAY1)
@@ -115,16 +119,18 @@ def upc_in_two_chains(session):
     return session
 
 
-@pytest.mark.parametrize("ean", [UPC_A, "0" + UPC_A, f" {UPC_A} "])
-def test_compare_and_history_accept_either_form_of_the_barcode(upc_in_two_chains, ean):
+@pytest.mark.parametrize("ean", [UPC_A, "0" + UPC_A, "00" + UPC_A, f" {UPC_A} "])
+def test_compare_and_history_accept_either_form_of_the_barcode(upc_in_three_chains, ean):
     # products.ean keeps the 13-digit form, so a UPC-A typed as printed on the package found nothing.
-    assert prices(reports.compare(upc_in_two_chains, ean=ean)) == {
+    assert prices(reports.compare(upc_in_three_chains, ean=ean)) == {
         "dia": Decimal("100.00"),
         "carrefour": Decimal("120.00"),
+        "coto": Decimal("130.00"),
     }
-    assert prices(reports.history(upc_in_two_chains, ean)) == {
+    assert prices(reports.history(upc_in_three_chains, ean)) == {
         "dia": Decimal("100.00"),
         "carrefour": Decimal("120.00"),
+        "coto": Decimal("130.00"),
     }
 
 

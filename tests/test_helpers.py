@@ -70,6 +70,10 @@ def test_to_decimal_rejects_quantities_that_do_not_fit_the_unit_quantity_column(
         ("7790387120349", "7790387120349"),  # Yerba Taragüi 1 kg
         (7790895000997, "7790895000997"),  # Coto sends EANs as numbers
         ("012345678905", "0012345678905"),  # UPC-A -> EAN-13
+        ("07790742363008", "7790742363008"),  # GTIN-14 of a single unit -> EAN-13
+        ("00012345678905", "0012345678905"),  # UPC-A padded to 14 digits
+        ("17790742363005", "17790742363005"),  # GTIN-14 of a case: another product, not the single unit
+        ("02000199000001", None),  # store-only code padded to 14 digits
         ("96385074", "96385074"),  # EAN-8
         ("7790742363009", None),  # wrong check digit
         ("2000199000001", None),  # store-only code (weighed cheese at Coto)
