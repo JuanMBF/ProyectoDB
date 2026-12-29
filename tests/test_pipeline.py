@@ -114,6 +114,31 @@ def test_failure_marks_the_run_and_keeps_pages_already_saved(session):
     assert session.get(ScrapeRun, summary.run_id).finished_at == DAY1
 
 
+def test_interrupted_run_is_marked_as_failed_and_keeps_pages_already_saved(session):
+    # Ctrl+C is not an Exception: the run used to stay as "running" with no end date nor error.
+    client = FakeClient(yerba("Yerba-1kg", 9000))
+    dia = build_scrapers(client, Settings(_env_file=None))["dia"]
+    answer = client.get_json
+
+    def interrupted_on_the_second_request(url, params=None):
+        if client.urls:
+            raise KeyboardInterrupt
+        return answer(url, params)
+
+    client.get_json = interrupted_on_the_second_request
+
+    with pytest.raises(KeyboardInterrupt):
+        pipeline.scrape(session, dia, NullRawStore(), ["yerba", "leche"], clock=lambda: DAY1)
+
+    session.expire_all()
+    run = session.scalar(select(ScrapeRun))
+    assert run.status is RunStatus.FAILED
+    assert run.error == "Interrumpida por el usuario"
+    assert run.finished_at == DAY1
+    assert (run.pages, run.prices_saved) == (1, 1)
+    assert count(session, PriceSnapshot) == 1
+
+
 def test_absurd_unit_quantity_is_dropped_instead_of_breaking_the_listing(session):
     payload = [
         {

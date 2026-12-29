@@ -382,6 +382,9 @@ def main(
             raise
         out("La base de datos todavía no tiene las tablas. Corré primero: python -m preciosdb migrate")
         return 2
+    except KeyboardInterrupt:
+        out("Interrumpido.")
+        return 130  # the usual exit code for Ctrl+C (128 + SIGINT)
     finally:
         app.close()
 

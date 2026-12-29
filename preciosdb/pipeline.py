@@ -65,6 +65,11 @@ def scrape(
     except Exception as exc:  # network errors, blocked requests, API format changes...
         session.rollback()
         repo.finish_run(run, RunStatus.FAILED, clock(), error=f"{type(exc).__name__}: {exc}"[:2000])
+    except KeyboardInterrupt:  # Ctrl+C is not an Exception: without this the run stays "running" forever
+        session.rollback()
+        repo.finish_run(run, RunStatus.FAILED, clock(), error="Interrumpida por el usuario")
+        session.commit()
+        raise
     else:
         repo.finish_run(run, RunStatus.OK, clock())
     session.commit()

@@ -178,6 +178,22 @@ def test_scrape_reports_failures(run, monkeypatch):
     assert "TimeoutError: timeout" in out
 
 
+def test_scrape_interrupted_with_ctrl_c(run, monkeypatch):
+    # It used to end in a traceback, and the run was listed as "running" forever.
+    class Interrupted:
+        def get_json(self, url, params=None):
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "RequestsClient", lambda *a, **k: Interrupted())
+    code, out = run("scrape", "--super", "coto", "dia", "--term", "leche")
+
+    assert code == 130
+    assert "Interrumpido" in out
+    runs = run("runs")[1]
+    assert "failed" in runs and "running" not in runs
+    assert "dia" not in runs  # Ctrl+C stops the whole command, not just the current supermarket
+
+
 def test_commands_that_need_mongodb(run):
     assert run("branches", "7790742363008")[0] == 2
     assert run("raw-stats")[0] == 2
