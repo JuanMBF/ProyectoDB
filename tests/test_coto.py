@@ -3,6 +3,7 @@ from decimal import Decimal
 import pytest
 
 from preciosdb.samples import load
+from preciosdb.scrapers.base import comparable_ean
 from preciosdb.scrapers.coto import CotoScraper, coto_prices
 from tests.conftest import FakeClient
 
@@ -97,6 +98,34 @@ def test_without_stock_in_any_branch_is_unavailable():
     assert not product.is_available
     assert product.url is None
     assert product.category is None
+
+
+@pytest.mark.parametrize(
+    ("published", "ean"),
+    [
+        (49000028904, "0049000028904"),  # UPC-A 049000028904: comparable_ean rejected the 11 digits left
+        (7032004327, "0007032004327"),  # UPC-A with two leading zeros
+        (614141000036, "0614141000036"),
+        ("49000028904", "49000028904"),  # text keeps its zeros: nothing was lost
+        (40170725, "40170725"),  # EAN-8
+        (12345, "12345"),  # internal code, not a barcode
+        (None, None),
+    ],
+)
+def test_ean_published_as_a_number_recovers_its_leading_zeros(published, ean):
+    data = {"sku_plu": 1, "product_list_price": 100, "product_main_ean": published}
+
+    [product] = scraper().parse({"response": {"results": [{"value": "Importado", "data": data}]}})
+
+    assert product.ean == ean
+
+
+def test_ean_published_as_a_number_matches_the_same_product_in_other_chains():
+    data = {"sku_plu": 1, "product_list_price": 100, "product_main_ean": 49000028904}
+
+    [product] = scraper().parse({"response": {"results": [{"value": "Importado", "data": data}]}})
+
+    assert comparable_ean(product.ean) == comparable_ean("049000028904") == "0049000028904"
 
 
 def test_parse_ignores_unexpected_payloads():

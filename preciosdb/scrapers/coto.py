@@ -89,7 +89,7 @@ class CotoScraper(Scraper):
                     sku=str(sku),
                     name=clean_text(data.get("sku_display_name") or result.get("value")) or str(sku),
                     brand=clean_text(data.get("product_brand")),
-                    ean=clean_text(data.get("product_main_ean")),
+                    ean=_ean(data.get("product_main_ean")),
                     price=price,
                     regular_price=regular,
                     promo_text=promo,
@@ -126,6 +126,17 @@ def coto_prices(
             promos.append(f"{text} ({taking.lower()})" if taking else text)
     regular = plausible_regular_price(price, regular_candidates)
     return price, regular, " · ".join(promos)[:120] or None
+
+
+def _ean(value: Any) -> str | None:
+    """The barcode as text. Coto sends it as a JSON number, which loses the leading zeros of a UPC-A.
+
+    10 to 12 digits can only be an EAN-13 without them; shorter numbers are an EAN-8 or an internal code.
+    """
+    code = clean_text(value)
+    if code is not None and isinstance(value, int) and 10 <= len(code) <= 12:
+        return code.zfill(13)
+    return code
 
 
 def _category(groups: Any) -> str | None:
