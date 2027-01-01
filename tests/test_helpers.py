@@ -78,6 +78,8 @@ def test_to_decimal_rejects_quantities_that_do_not_fit_the_unit_quantity_column(
         ("7790742363009", None),  # wrong check digit
         ("2000199000001", None),  # store-only code (weighed cheese at Coto)
         ("0212345678909", None),  # restricted prefix 02 (valid check digit)
+        ("20001995", None),  # store-only EAN-8 (prefix 2), valid check digit
+        ("00012348", None),  # store-only EAN-8 (prefix 0), valid check digit
         ("12345", None),
         ("9638507²", None),  # str.isdigit() accepts superscripts, but int() does not
         ("７７９０７４２３６３００８", None),  # fullwidth digits: not a barcode a scanner reads

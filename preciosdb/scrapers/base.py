@@ -160,8 +160,9 @@ def gtin_check_digit_ok(code: str) -> bool:
 def comparable_ean(value: Any) -> str | None:
     """Barcode usable to match the same product across supermarkets, or None.
 
-    Rejects malformed codes and GS1 "restricted circulation" prefixes (020-029, 040-049, 200-299):
-    those are assigned by each store (weighed cheese, meat...) and mean different things in each chain.
+    Rejects malformed codes and GS1 "restricted circulation" prefixes (020-029, 040-049, 200-299, and
+    000-099, 200-299 in an EAN-8): those are assigned by each store (weighed cheese, meat...) and mean
+    different things in each chain.
     """
     code = clean_text(value)
     # isascii(): str.isdigit() also accepts "²" or fullwidth digits, which are not barcodes.
@@ -174,5 +175,7 @@ def comparable_ean(value: Any) -> str | None:
     elif len(code) == 14 and code[0] == "0":  # GTIN-14 of a single unit: its EAN-13 padded with a zero
         code = code[1:]
     if len(code) == 13 and (code[0] == "2" or code[:2] in ("02", "04")):
+        return None
+    if len(code) == 8 and code[0] in ("0", "2"):
         return None
     return code

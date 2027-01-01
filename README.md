@@ -136,8 +136,9 @@ Reglas de normalización (todas con tests):
 - **Sin stock.** Se guarda igual un snapshot con `price = NULL` y `is_available = false`, así un producto
   agotado sale de la comparación en vez de quedar mostrando un precio viejo.
 - **Códigos de barras.** Para comparar entre cadenas se valida el dígito verificador GS1 y se descartan
-  los prefijos de circulación restringida (`20`–`29`, `02`, `04`): son códigos internos de cada súper,
-  como el queso o la carne que se venden por peso.
+  los prefijos de circulación restringida (`20`–`29`, `02`, `04`; en los códigos de 8 dígitos, los que
+  empiezan con `0` o `2`): son códigos internos de cada súper, como el queso o la carne que se venden
+  por peso.
 - **Scraping respetuoso.** Un request a la vez, con una pausa configurable (1 s por defecto) y reintentos
   con *backoff* ante errores 429/5xx.
 
