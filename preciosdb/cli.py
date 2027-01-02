@@ -314,6 +314,14 @@ def positive_int(maximum: int | None = None) -> Callable[[str], int]:
     return parse
 
 
+def search_text(text: str) -> str:
+    """argparse type: a text to look for. An empty one is a mistake, not a search without filter."""
+    text = text.strip()
+    if not text:
+        raise argparse.ArgumentTypeError("no puede estar vacío")
+    return text
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="preciosdb", description="Precios de supermercados argentinos: Coto, Día y Carrefour."
@@ -324,8 +332,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("scrape", help="busca productos en los sitios y guarda los precios")
     p.add_argument("--super", nargs="+", choices=SUPERMARKETS, default=list(SUPERMARKETS))
-    p.add_argument("--term", action="append", default=[], help="texto a buscar (se puede repetir)")
-    p.add_argument("--ean", action="append", default=[], help="código de barras a buscar (se puede repetir)")
+    p.add_argument(
+        "--term", type=search_text, action="append", default=[], help="texto a buscar (se puede repetir)"
+    )
+    p.add_argument(
+        "--ean",
+        type=search_text,
+        action="append",
+        default=[],
+        help="código de barras a buscar (se puede repetir)",
+    )
     p.add_argument(
         "--max", type=positive_int(), default=100, help="máximo de productos por búsqueda (default 100)"
     )
@@ -334,7 +350,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("compare", help="compara el mismo producto entre supermercados")
     p.add_argument("search", nargs="?", help="parte del nombre del producto")
-    p.add_argument("--ean")
+    p.add_argument("--ean", type=search_text)
     p.add_argument("--limit", type=positive_int(MAX_LIMIT), default=60)
 
     p = sub.add_parser("history", help="historial de precios de un código de barras")

@@ -160,6 +160,34 @@ def test_scrape_needs_terms(run):
     assert run("scrape")[0] == 2
 
 
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["scrape", "--term", ""],  # searched with no text and saved whatever came back
+        ["scrape", "--term", "leche", "--term", "   "],
+        ["scrape", "--ean", ""],
+        ["compare", "--ean", ""],  # listed every product, as if there was no filter
+    ],
+)
+def test_empty_search_texts_are_rejected(run, capsys, monkeypatch, argv):
+    # What a script sends when its variable is not set: --ean "$EAN".
+    monkeypatch.setattr(cli, "RequestsClient", lambda *a, **k: SampleClient("day1"))
+
+    with pytest.raises(SystemExit) as exit_info:
+        run(*argv)
+
+    assert exit_info.value.code == 2
+    assert "no puede estar vacío" in capsys.readouterr().err
+
+
+def test_scrape_ignores_spaces_around_the_search_text(run, monkeypatch):
+    monkeypatch.setattr(cli, "RequestsClient", lambda *a, **k: SampleClient("day1"))
+
+    assert run("scrape", "--super", "dia", "--term", " yerba ", "--ean", " 7790742363008 ")[0] == 0
+
+    assert "yerba, ean:7790742363008" in run("runs")[1]
+
+
 def test_scrape_uses_the_real_client(run, monkeypatch):
     monkeypatch.setattr(cli, "RequestsClient", lambda *a, **k: SampleClient("day1"))
     code, out = run("scrape", "--super", "dia", "carrefour", "--term", "yerba", "--ean", "7790742363008")
